@@ -474,17 +474,180 @@
     th:first-child, td:first-child { padding-left: 14px; width: 42px; text-align: center; }
     th:last-child, td:last-child { padding-right: 14px; }
 
-    tbody tr {
+    tbody tr.word-row {
       border-bottom: 1px solid var(--border-soft);
       transition: background 0.12s ease;
+      cursor: pointer;
     }
 
-    tbody tr:hover { background: var(--surface); }
+    tbody tr.word-row:hover { background: var(--surface); }
+    tbody tr.word-row.expanded {
+      background: color-mix(in srgb, var(--primary) 7%, var(--card));
+      border-bottom-color: transparent;
+    }
     tbody tr.known-row { opacity: 0.45; }
+
+    tbody tr.detail-row {
+      background: color-mix(in srgb, var(--primary) 4%, var(--surface));
+      border-bottom: 1px solid var(--border);
+    }
+    tbody tr.detail-row td {
+      padding: 0 14px 14px 52px;
+    }
+
+    .detail-box {
+      padding: 12px 14px;
+      border-radius: 10px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .detail-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .detail-word-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .detail-word {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--primary);
+    }
+
+    .detail-phonetic {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .speak-btn {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--fg);
+      border-radius: 6px;
+      padding: 2px 8px;
+      font-size: 11px;
+      cursor: pointer;
+    }
+    .speak-btn:hover { border-color: var(--primary); color: var(--primary); }
+
+    .detail-links {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 11px;
+    }
+
+    .source-tag {
+      padding: 1px 6px;
+      border-radius: 5px;
+      background: var(--surface);
+      color: var(--muted);
+      border: 1px solid var(--border);
+    }
+
+    .dict-link {
+      color: var(--muted);
+      text-decoration: none;
+    }
+    .dict-link:hover { color: var(--primary); text-decoration: underline; }
+
+    .detail-zh {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--fg);
+      line-height: 1.6;
+    }
+
+    .detail-en {
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    .detail-loading {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .detail-examples {
+      margin-top: 2px;
+      padding-top: 8px;
+      border-top: 1px dashed var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 12px;
+    }
+
+    .detail-ex-item {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .detail-ex-zh {
+      color: var(--muted);
+      padding-left: 8px;
+      border-left: 2px solid var(--primary);
+    }
+
+    .mini-action-btn {
+      align-self: flex-start;
+      border: 0;
+      background: transparent;
+      color: var(--primary);
+      font-size: 11px;
+      font-weight: 600;
+      padding: 0;
+      cursor: pointer;
+    }
+    .mini-action-btn:hover { text-decoration: underline; }
+
+    .custom-zh-row {
+      display: flex;
+      gap: 6px;
+      margin-top: 4px;
+    }
+    .custom-zh-input {
+      flex: 1;
+      max-width: 300px;
+      padding: 4px 8px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--fg);
+      font-size: 12px;
+    }
 
     .word-main {
       font-size: 14px;
       font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .row-chevron {
+      font-size: 10px;
+      color: var(--muted);
+      transition: transform 0.15s ease;
+    }
+    .expanded .row-chevron {
+      color: var(--primary);
+      transform: rotate(180deg);
     }
 
     .known-row .word-main { text-decoration: line-through; }
@@ -537,7 +700,6 @@
     }
 
     .example-cell { line-height: 1.55; }
-    .example-cell.expandable { cursor: pointer; }
     .example-extra {
       margin-top: 6px;
       padding-top: 6px;
@@ -698,7 +860,7 @@
               <th style="min-width:150px">单词 (词元 &amp; 书中形态)</th>
               <th style="width:96px">出现频次</th>
               <th style="width:80px">难度</th>
-              <th>原文语境例句（点击展开更多）</th>
+              <th>原文语境例句（点击整行查看中文翻译与更多例句）</th>
             </tr>
           </thead>
           <tbody id="results-tbody"></tbody>
@@ -809,9 +971,133 @@ Every meticulous arrangement, every ostentatious display of wealth, seemed desig
 Yet beneath the veneer of serene indifference, a subtle, insidious restlessness gnawed at everyone who lingered too long in that gilded labyrinth.
 By dawn, the languid laughter had faded, leaving only bleak reflections on the murky water and an uncanny quiet that felt both solemn and profound.`;
 
+      // Built-in offline Chinese dictionary for instant 0ms lookup on common novel/literary words
+      const BUILTIN_ZH_DICT = {
+        abyss:"n. 深渊；无底洞",ambivalent:"adj. 矛盾心理的；摇摆不定的",apprehensive:"adj. 忧虑的；担心的",
+        austere:"adj. 严峻的；朴素的；简朴的",balustrade:"n. 栏杆；扶手",bleak:"adj. 荒凉的；阴冷的；黯淡的",
+        clamor:"n./v. 喧闹；吵嚷；强烈要求",clandestine:"adj. 秘密的；暗中的",compel:"v. 强迫；迫使",
+        conceal:"v. 隐藏；隐瞒",contemplate:"v. 沉思；注视；考虑",contempt:"n. 轻蔑；鄙视",
+        deceive:"v. 欺骗；蒙蔽",decree:"n./v. 法令；裁定；颁布",deem:"v. 认为；视为",
+        defy:"v. 违抗；蔑视；使不能",desolate:"adj. 荒凉的；孤寂的",despair:"n./v. 绝望",
+        devotion:"n. 挚爱；忠诚；奉献",dismal:"adj. 阴沉的；凄凉的；惨淡的",distort:"v. 扭曲；歪曲",
+        dreary:"adj. 沉闷的；枯燥的；阴郁的",dwell:"v. 居住；细想；老想着",dwindle:"v. 逐渐减少；缩小",
+        eccentric:"adj./n. 古怪的；怪人",eloquent:"adj. 雄辩的；有说服力的",elusive:"adj. 难以捉摸的；难懂的",
+        endure:"v. 忍耐；持久",enigmatic:"adj. 神秘的；费解的",ephemeral:"adj. 短暂的；朝生暮死的",
+        erratic:"adj. 不稳定的；古怪的",evade:"v. 逃避；规避",exile:"n./v. 流放；放逐",
+        exquisite:"adj. 精致的；剧烈的；敏锐的",falter:"v. 动摇；支吾；蹒跚",feeble:"adj. 虚弱的；微弱的",
+        fervent:"adj. 炽热的；热切的",fickle:"adj. 善变的；薄情的",flicker:"v./n. 闪烁；摇曳",
+        flinch:"v. 畏缩；退缩",forbid:"v. 禁止；不许",forlorn:"adj. 凄凉的；孤独无助的",
+        formidable:"adj. 令人敬畏的；难以对付的",forsake:"v. 抛弃；放弃",fragile:"adj. 脆弱的；易碎的",
+        frenzy:"n. 狂乱；狂暴",futile:"adj. 徒劳的；无用的",gaunt:"adj. 憔悴的；瘦骨嶙峋的",
+        ghastly:"adj. 可怕的；苍白如鬼的",gilded:"adj. 镀金的；浮华的",gloom:"n. 阴暗；忧郁",
+        gregarious:"adj. 爱交际的；群居的",grim:"adj. 冷酷的；严峻的；可怕的",grimace:"n./v. 做鬼脸；痛苦的表情",
+        grotesque:"adj. 怪诞的；荒唐的",harrowing:"adj. 令人痛心的；悲惨的",haughty:"adj. 傲慢的；目中无人的",
+        haunt:"v. 萦绕；常出没于；使苦恼",heave:"v. 举起；起伏；发出（叹息）",heed:"v./n. 注意；留心",
+        hinder:"v. 阻碍；妨碍",hollow:"adj. 空心的；空洞的；虚伪的",humble:"adj. 谦逊的；卑微的",
+        imminent:"adj. 即将发生的；迫在眉睫的",impeccable:"adj. 无可挑剔的；完美的",imperceptible:"adj. 难以察觉的；微小的",
+        impetuous:"adj. 冲动的；鲁莽的",implore:"v. 恳求；哀求",incessant:"adj. 不断的；持续的",
+        incongruous:"adj. 不协调的；格格不入的",indifference:"n. 漠不关心；冷淡",indifferent:"adj. 漠不关心的；平庸的",
+        indignant:"adj. 愤慨的；义愤的",indomitable:"adj. 不屈不挠的",ineffable:"adj. 难以言喻的；不可名状的",
+        inevitable:"adj. 不可避免的；必然的",inexplicable:"adj. 无法解释的；费解的",inflict:"v. 使遭受；施以（痛苦）",
+        inherent:"adj. 固有的；内在的",inscrutable:"adj. 高深莫测的；难以捉摸的",insidious:"adj. 潜伏的；阴险的；暗中为害的",
+        intrepid:"adj. 无畏的；勇敢的",intricate:"adj. 错综复杂的；精细的",irreparable:"adj. 无法弥补的；不可挽回的",
+        juxtapose:"v. 并列；并置",keen:"adj. 敏锐的；热切的；锋利的",labyrinth:"n. 迷宫；错综复杂的局面",
+        languid:"adj. 慵懒的；倦怠的；无精打采的",linger:"v. 徘徊；流连；久留",loathe:"v. 厌恶；憎恨",
+        loom:"v. 赫然出现；逼近；笼罩",luminous:"adj. 发光的；明亮的；清晰的",lure:"v./n. 引诱；诱惑",
+        magnanimous:"adj. 宽宏大量的；大度的",malevolent:"adj. 恶毒的；有恶意的",malice:"n. 恶意；怨恨",
+        meager:"adj. 贫乏的；微薄的；瘦削的",melancholy:"n./adj. 忧郁；悲哀；令人忧郁的",menace:"n./v. 威胁；恐吓",
+        mercurial:"adj. 善变的；活泼多变的",meticulous:"adj. 一丝不苟的；极其细致的",mirth:"n. 欢笑；欢乐",
+        morose:"adj. 郁郁寡欢的；阴沉的",mourn:"v. 哀悼；悲痛",mundane:"adj. 世俗的；平淡乏味的",
+        murky:"adj. 浑浊的；阴暗的；晦暗不明的",mutter:"v./n. 嘀咕；低声抱怨",naive:"adj. 天真的；幼稚的",
+        nefarious:"adj. 邪恶的；罪恶昭彰的",nonchalant:"adj. 漫不经心的；冷淡的",nostalgia:"n. 怀旧；乡愁",
+        notorious:"adj. 臭名昭著的；声名狼藉的",oblivious:"adj. 未察觉的；遗忘的",obscure:"adj./v. 晦涩的；无名的；遮蔽",
+        obsequious:"adj. 谄媚的；阿谀奉承的",obstinate:"adj. 固执的；倔强的",ominous:"adj. 不祥的；恶兆的",
+        omniscient:"adj. 无所不知的；全知的",opaque:"adj. 不透明的；晦涩难懂的",oppress:"v. 压迫；使抑郁",
+        opulent:"adj. 奢华的；富足的",ornate:"adj. 华丽的；装饰繁复的",ostentatious:"adj. 炫耀的；浮夸的；铺张的",
+        palpable:"adj. 明显的；可触知的；显而易见的",paradox:"n. 悖论；自相矛盾",parch:"v. 烤干；使极度口渴",
+        pensive:"adj. 沉思的；忧思的",peril:"n. 巨大危险；危难",perish:"v. 毁灭；丧生；凋谢",
+        pernicious:"adj. 有害的；恶性的",perpetual:"adj. 永恒的；持续不断的",perplex:"v. 使困惑；使费解",
+        persist:"v. 坚持；持续存在",pervasive:"adj. 普遍的；无处不在的",petulant:"adj. 任性的；易怒的",
+        placate:"v. 安抚；平息",plausible:"adj. 似乎有理的；貌似可信的",plight:"n. 困境；苦境",
+        plunge:"v./n. 投入；骤降；跳入",poignant:"adj. 令人心酸的；深刻的",pompous:"adj. 自负的；浮夸的",
+        ponder:"v. 沉思；仔细考虑",portentous:"adj. 不祥的；装腔作势的；重大的",pragmatic:"adj. 务实的；实用主义的",
+        precarious:"adj. 不稳定的；危险的；朝不保夕的",precipice:"n. 悬崖；危急关头",predicament:"n. 困境；尴尬局面",
+        prejudice:"n./v. 偏见；损害",premonition:"n. 预感；不祥之兆",preposterous:"adj. 荒谬的；可笑的",
+        pristine:"adj. 原始的；崭新洁净的",prodigious:"adj. 巨大的；惊人的",profound:"adj. 深刻的；深远的",
+        prolific:"adj. 多产的；丰富的",prolong:"v. 延长；拖延",prone:"adj. 易于……的；有……倾向的",
+        propensity:"n. 倾向；习性",provoke:"v. 激怒；挑衅；引发",proximity:"n. 接近；邻近",
+        prudent:"adj. 谨慎的；精明的",quaint:"adj. 古雅的；奇特有趣的",quell:"v. 平息；镇压；消除",
+        querulous:"adj. 爱发牢骚的；抱怨的",quintessential:"adj. 典型的；精髓的",quiver:"v./n. 颤抖；微微震动",
+        radiant:"adj. 容光焕发的；灿烂的",rancor:"n. 深仇；怨恨",ravenous:"adj. 极度饥饿的；贪婪的",
+        recalcitrant:"adj. 桀骜不驯的；顽抗的",reckless:"adj. 鲁莽的；不计后果的",reckon:"v. 估算；认为；料想",
+        reclusive:"adj. 隐居的；寡居的",redolent:"adj. 散发芬芳的；令人联想起……的",redundant:"adj. 多余的；冗长的",
+        relent:"v. 缓和；变宽容；动怜悯心",relentless:"adj. 无情的；坚持不懈的",reluctant:"adj. 勉强的；不情愿的",
+        reminisce:"v. 追忆；怀旧",remorse:"n. 懊悔；自责",render:"v. 致使；给予；呈现；翻译",
+        repercussion:"n. 恶果；反响；影响",reprehensible:"adj. 应受谴责的",reproach:"v./n. 责备；指责",
+        resent:"v. 怨恨；愤恨",resilience:"n. 韧性；恢复力；弹力",resolute:"adj. 坚决的；果断的",
+        resplendent:"adj. 辉煌灿烂的；光彩夺目的",restlessness:"n. 坐立不安；躁动",restrain:"v. 抑制；约束；制止",
+        reticent:"adj. 沉默寡言的；有保留的",revere:"v. 尊敬；敬畏",reverie:"n. 幻想；白日梦",
+        rhetoric:"n. 修辞；花言巧语",rigid:"adj. 僵硬的；死板的；严格的",ruthless:"adj. 无情的；冷酷的",
+        sagacious:"adj. 睿智的；精明的",salient:"adj. 显著的；突出的",sanctuary:"n. 避难所；圣殿",
+        sanguine:"adj. 乐观的；充满希望的",sardonic:"adj. 讽刺的；冷笑的",scorn:"n./v. 轻蔑；鄙视",
+        scrupulous:"adj. 一丝不苟的；审慎的",scrutiny:"n. 仔细审查；细看",secluded:"adj. 隐蔽的；与世隔绝的",
+        serene:"adj. 宁静的；安详的",serenity:"n. 宁静；平静",servile:"adj. 奴性的；卑躬屈膝的",
+        sever:"v. 切断；断绝",shabby:"adj. 破旧的；寒酸的；卑鄙的",shatter:"v. 粉碎；使破灭",
+        shrewd:"adj. 精明的；敏锐的",shudder:"v./n. 战栗；发抖",sinister:"adj. 阴险的；不祥的",
+        skeptical:"adj. 怀疑的；持怀疑态度的",slumber:"n./v. 睡眠；沉睡",smolder:"v. 闷烧；郁积（情绪）",
+        sneer:"v./n. 嘲笑；冷笑",solace:"n./v. 安慰；慰藉",solemn:"adj. 庄严的；严肃的",
+        solitary:"adj. 孤独的；独居的",solitude:"n. 独处；孤寂",somber:"adj. 阴郁的；严肃的；暗淡的",
+        somnolent:"adj. 昏昏欲睡的；催眠的",sonorous:"adj. 洪亮的；铿锵有力的",soothe:"v. 安慰；缓和；减轻",
+        sordid:"adj. 肮脏的；卑鄙的",sovereign:"n./adj. 君主；至高无上的",splendor:"n. 壮丽；辉煌；光彩",
+        spontaneous:"adj. 自发的；自然的",spurious:"adj. 虚假的；伪造的",squalid:"adj. 肮脏贫穷的；卑劣的",
+        stagnant:"adj. 停滞的；死水般的",stark:"adj. 鲜明的；荒凉的；赤裸裸的",startle:"v. 使惊吓；使大吃一惊",
+        steadfast:"adj. 坚定的；不动摇的",stern:"adj. 严厉的；坚定的",stifle:"v. 抑制；使窒息",
+        stoic:"adj./n. 坚忍的；淡泊苦乐的人",strident:"adj. 刺耳的；尖锐的",strife:"n. 冲突；争斗",
+        stringent:"adj. 严格的；严厉的",strive:"v. 努力；奋斗",subdue:"v. 征服；抑制；使柔和",
+        sublime:"adj. 崇高的；庄严的；极美的",subtle:"adj. 微妙的；精细的；狡黠的",subversive:"adj. 颠覆性的",
+        succinct:"adj. 简洁的；简明扼要的",sullen:"adj. 愠怒的；阴沉的",summon:"v. 召唤；鼓起（勇气）",
+        sumptuous:"adj. 奢华的；丰盛的",supercilious:"adj. 目空一切的；傲慢的",superficial:"adj. 表面的；肤浅的",
+        suppress:"v. 镇压；抑制；隐瞒",surrender:"v./n. 投降；放弃",surreptitious:"adj. 鬼鬼祟祟的；秘密的",
+        taciturn:"adj. 沉默寡言的",taint:"v./n. 玷污；污染；污点",tangible:"adj. 有形的；切实的",
+        tedious:"adj. 冗长乏味的；单调的",temerity:"n. 鲁莽；大胆",tempestuous:"adj. 暴风雨般的；激烈的",
+        tenacious:"adj. 顽强的；紧握不放的",tentative:"adj. 试探性的；暂定的",tenuous:"adj. 纤细的；薄弱的",
+        terse:"adj. 简短的；精炼的",thwart:"v. 挫败；阻挠",timid:"adj. 胆小的；羞怯的",
+        toil:"v./n. 苦干；辛劳",torment:"n./v. 折磨；痛苦",torpid:"adj. 迟钝的；蛰伏的",
+        tranquil:"adj. 宁静的；平静的",transient:"adj. 短暂的；转瞬即逝的",treacherous:"adj. 背叛的；险恶的",
+        tremor:"n. 震动；颤抖",trepidation:"n. 恐惧；不安",trivial:"adj. 琐碎的；微不足道的",
+        truculent:"adj. 凶猛的；好斗的",tumult:"n. 喧哗；骚动；内心混乱",tumultuous:"adj. 喧嚣的；混乱的；激荡的",
+        turmoil:"n. 混乱；动荡；骚乱",ubiquitous:"adj. 无处不在的",uncanny:"adj. 神秘的；离奇的；不可思议的",
+        undermine:"v. 暗中破坏；削弱",unmistakable:"adj. 明确无误的",unprecedented:"adj. 史无前例的；空前的",
+        unravel:"v. 解开；瓦解；阐明",unwary:"adj. 不警惕的；疏忽的",urbane:"adj. 文雅的；彬彬有礼的",
+        usurp:"v. 篡夺；侵占",utmost:"adj./n. 极度的；最大限度",utter:"v./adj. 说出；完全的；彻底的",
+        vacillate:"v. 犹豫不决；摇摆",vague:"adj. 模糊的；含糊的",vain:"adj. 徒劳的；虚荣的",
+        vanish:"v. 消失；绝迹",vapid:"adj. 乏味的；无生气的",vehement:"adj. 激烈的；热烈的；猛烈的",
+        veneer:"n. 伪装；外表；饰面",venerable:"adj. 德高望重的；古老庄严的",vengeance:"n. 复仇；报复",
+        veracity:"n. 真实性；诚实",verbose:"adj. 啰嗦的；冗长的",verdant:"adj. 青翠的；嫩绿的",
+        verge:"n./v. 边缘；濒临",vestige:"n. 遗迹；痕迹；残余",vicarious:"adj. 间接体验的；代理的",
+        vicious:"adj. 恶毒的；凶残的",vigilant:"adj. 警惕的；警觉的",vigor:"n. 活力；精力",
+        vile:"adj. 卑鄙的；恶劣的",vilify:"v. 诽谤；中伤",vindicate:"v. 证明……清白；为……辩护",
+        vindictive:"adj. 怀恨的；报复心强的",virulent:"adj. 剧毒的；恶毒的",visceral:"adj. 发自肺腑的；本能的",
+        vitriolic:"adj. 尖酸刻薄的",vivacious:"adj. 活泼的；生机勃勃的",vivid:"adj. 生动的；鲜艳的",
+        vociferous:"adj. 大声疾呼的；喧嚷的",void:"n./adj. 虚空；空虚的；无效的",volatile:"adj. 易变的；易怒的；挥发性的",
+        voracious:"adj. 贪婪的；如饥似渴的",vulnerable:"adj. 脆弱的；易受伤害的",wary:"adj. 警惕的；谨慎的",
+        weary:"adj./v. 疲倦的；厌倦的",whim:"n. 一时兴起；突发奇想",wicked:"adj. 邪恶的；缺德的",
+        wield:"v. 挥舞；行使（权力）",wince:"v./n. 畏缩；因痛苦而抽搐",wistful:"adj. 惆怅的；依恋的",
+        wither:"v. 枯萎；凋谢；衰落",woe:"n. 悲哀；苦恼",wrath:"n. 盛怒；愤怒",
+        wretched:"adj. 悲惨的；可怜的；恶劣的",yearn:"v. 渴望；怀念",yearning:"n. 渴望；思念",
+        yield:"v./n. 屈服；产出；让步",zeal:"n. 热情；狂热",zealous:"adj. 热忱的；狂热的",
+        zenith:"n. 顶点；巅峰"
+      };
+
       const KNOWN_KEY = 'novel_vocab_known_words_v1';
       const THEME_KEY = 'novel_vocab_theme_v1';
+      const ZH_CACHE_KEY = 'novel_vocab_zh_cache_v1';
       let knownWords = loadKnown();
+      let zhCache = loadZhCache();
+      let loadingWords = new Set();
+      let failedWords = new Set();
+      let sentZhMap = new Map();
+      let loadingSentKeys = new Set();
       let currentTitle = '未命名小说';
       let currentLevel = 'b2';
       let currentEntries = [];
@@ -880,6 +1166,192 @@ By dawn, the languid laughter had faded, leaving only bleak reflections on the m
       function saveKnown() {
         knownCountEl.textContent = String(knownWords.size);
         try { localStorage.setItem(KNOWN_KEY, JSON.stringify([...knownWords])); } catch (_) {}
+      }
+
+      function loadZhCache() {
+        try {
+          const raw = localStorage.getItem(ZH_CACHE_KEY);
+          if (raw) {
+            const obj = JSON.parse(raw);
+            if (obj && typeof obj === 'object') return obj;
+          }
+        } catch (_) {}
+        return {};
+      }
+
+      function saveZhCache() {
+        try { localStorage.setItem(ZH_CACHE_KEY, JSON.stringify(zhCache)); } catch (_) {}
+      }
+
+      function getZhInfo(word) {
+        if (zhCache[word]) return zhCache[word];
+        if (BUILTIN_ZH_DICT[word]) {
+          return { zh: BUILTIN_ZH_DICT[word], phonetic: '', en: '', source: '内置词典' };
+        }
+        return null;
+      }
+
+      const POS_ABBR = {
+        noun: 'n.', verb: 'v.', adjective: 'adj.', adverb: 'adv.',
+        preposition: 'prep.', conjunction: 'conj.', interjection: 'int.', pronoun: 'pron.'
+      };
+
+      async function fetchJsonWithTimeout(url, ms = 4200) {
+        const ctrl = new AbortController();
+        const timer = setTimeout(() => ctrl.abort(), ms);
+        try {
+          const resp = await fetch(url, { signal: ctrl.signal });
+          if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+          return await resp.json();
+        } finally {
+          clearTimeout(timer);
+        }
+      }
+
+      async function translateRawText(text) {
+        // 1. Try Google Translate GTX (returns rich POS dictionary entries when dt=bd)
+        try {
+          const data = await fetchJsonWithTimeout(
+            `https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=zh-CN&dt=t&dt=bd&q=${encodeURIComponent(text)}`,
+            3800
+          );
+          if (Array.isArray(data)) {
+            if (Array.isArray(data[1]) && data[1].length > 0 && !text.includes(' ')) {
+              const parts = data[1].slice(0, 3).map(group => {
+                const pos = POS_ABBR[group[0]] || (group[0] ? `${group[0]}.` : '');
+                const terms = Array.isArray(group[1]) ? group[1].slice(0, 4).join('；') : '';
+                return pos ? `${pos} ${terms}` : terms;
+              }).filter(Boolean);
+              if (parts.length > 0) return { zh: parts.join(' | '), source: '在线词典' };
+            }
+            if (Array.isArray(data[0])) {
+              const joined = data[0].map(seg => (Array.isArray(seg) ? seg[0] : '')).join('').trim();
+              if (joined && joined.toLowerCase() !== text.toLowerCase()) {
+                return { zh: joined, source: '在线翻译' };
+              }
+            }
+          }
+        } catch (_) {}
+
+        // 2. Fallback: MyMemory free CORS translation API
+        try {
+          const mm = await fetchJsonWithTimeout(
+            `https://api.mymemory.translated.net/get?q=${encodeURIComponent(text)}&langpair=en|zh-CN`,
+            5000
+          );
+          const primary = mm && mm.responseData && mm.responseData.translatedText ? mm.responseData.translatedText.trim() : '';
+          if (primary && primary.toLowerCase() !== text.toLowerCase() && !primary.includes('MYMEMORY WARNING')) {
+            return { zh: primary, source: '在线翻译' };
+          }
+        } catch (_) {}
+
+        return null;
+      }
+
+      async function fetchEnDictMeta(word) {
+        try {
+          const arr = await fetchJsonWithTimeout(
+            `https://api.dictionaryapi.dev/api/v2/entries/en/${encodeURIComponent(word)}`,
+            3800
+          );
+          if (!Array.isArray(arr) || !arr[0]) return null;
+          const entry = arr[0];
+          const phonetic = entry.phonetic || (entry.phonetics || []).find(p => p.text)?.text || '';
+          const audio = (entry.phonetics || []).find(p => p.audio)?.audio || '';
+          let en = '';
+          if (Array.isArray(entry.meanings) && entry.meanings[0]) {
+            const m = entry.meanings[0];
+            const def = m.definitions && m.definitions[0] ? m.definitions[0].definition : '';
+            if (def) en = `${POS_ABBR[m.partOfSpeech] || m.partOfSpeech || ''} ${def}`.trim();
+          }
+          return { phonetic, audio, en };
+        } catch (_) {
+          return null;
+        }
+      }
+
+      async function ensureWordTranslation(word, forceRetry = false) {
+        if (loadingWords.has(word)) return;
+        const existing = getZhInfo(word);
+        if (existing && !forceRetry) {
+          // If it's from built-in dict and missing phonetic/en, optionally enrich quietly in background
+          if (!existing.phonetic && !zhCache[word]) {
+            fetchEnDictMeta(word).then(meta => {
+              if (!meta || (!meta.phonetic && !meta.en)) return;
+              zhCache[word] = { ...existing, phonetic: meta.phonetic, audio: meta.audio, en: meta.en };
+              saveZhCache();
+              if (expandedSet.has(word)) renderResults();
+            });
+          }
+          return;
+        }
+
+        loadingWords.add(word);
+        failedWords.delete(word);
+        renderResults();
+
+        const [zhRes, enMeta] = await Promise.all([
+          translateRawText(word),
+          fetchEnDictMeta(word)
+        ]);
+
+        loadingWords.delete(word);
+        if (zhRes) {
+          zhCache[word] = {
+            zh: zhRes.zh,
+            source: zhRes.source,
+            phonetic: enMeta ? enMeta.phonetic : '',
+            audio: enMeta ? enMeta.audio : '',
+            en: enMeta ? enMeta.en : ''
+          };
+          saveZhCache();
+        } else if (enMeta && enMeta.en) {
+          zhCache[word] = {
+            zh: '（未能连接中文翻译服务，已获取英文释义）',
+            source: '英英词典',
+            phonetic: enMeta.phonetic,
+            audio: enMeta.audio,
+            en: enMeta.en
+          };
+          failedWords.add(word);
+        } else {
+          failedWords.add(word);
+        }
+        renderResults();
+      }
+
+      async function translateContextSentence(key, sentence) {
+        if (loadingSentKeys.has(key) || sentZhMap.has(key)) return;
+        loadingSentKeys.add(key);
+        renderResults();
+        const res = await translateRawText(sentence);
+        loadingSentKeys.delete(key);
+        sentZhMap.set(key, res ? res.zh : '例句翻译失败，请检查网络连接');
+        renderResults();
+      }
+
+      function speakWord(word) {
+        const info = getZhInfo(word);
+        if (info && info.audio) {
+          try {
+            const a = new Audio(info.audio);
+            a.play().catch(() => speakBySynth(word));
+            return;
+          } catch (_) {}
+        }
+        speakBySynth(word);
+      }
+
+      function speakBySynth(word) {
+        if ('speechSynthesis' in window) {
+          try {
+            window.speechSynthesis.cancel();
+            const u = new SpeechSynthesisUtterance(word);
+            u.lang = 'en-US';
+            u.rate = 0.92;
+            window.speechSynthesis.speak(u);
+          } catch (_) {}
+        }
       }
 
       let toastTimer = null;
@@ -1274,23 +1746,99 @@ By dawn, the languid laughter had faded, leaving only bleak reflections on the m
             ? `<div class="word-forms" title="${e.forms.map(([f, c]) => `${f}(${c})`).join(', ')}">${e.forms.slice(0, 3).map(([f, c]) => `${escapeHtml(f)}(${c})`).join(' · ')}</div>`
             : '';
 
-          let exHtml = '<span style="color:var(--muted)">—</span>';
+          let exPreview = '<span style="color:var(--muted)">—</span>';
           if (e.examples.length > 0) {
-            const shown = isExp ? e.examples : [e.examples[0]];
-            const moreTag = e.examples.length > 1
-              ? `<span class="more-tag">${isExp ? '收起' : `+${e.examples.length - 1} 句`}</span>`
+            const extraHint = e.examples.length > 1 && !isExp
+              ? `<span class="more-tag">+${e.examples.length - 1} 句</span>`
               : '';
-            exHtml = shown.map((ex, i) =>
-              `<div class="${i > 0 ? 'example-extra' : ''}">${highlightSentenceHtml(ex.sent, ex.surface)}${i === 0 ? moreTag : ''}</div>`
-            ).join('');
+            exPreview = `<div>${highlightSentenceHtml(e.examples[0].sent, e.examples[0].surface)}${extraHint}</div>`;
+          }
+
+          let detailRowHtml = '';
+          if (isExp) {
+            const info = getZhInfo(e.lemma);
+            const isLoading = loadingWords.has(e.lemma);
+            const isFailed = failedWords.has(e.lemma);
+            const encodedW = encodeURIComponent(e.lemma);
+
+            let zhBlock = '';
+            if (isLoading) {
+              zhBlock = '<div class="detail-loading">正在查询中文翻译与音标...</div>';
+            } else if (info && !isFailed) {
+              zhBlock = `<div class="detail-zh">${escapeHtml(info.zh)}</div>`;
+              if (info.en) zhBlock += `<div class="detail-en">${escapeHtml(info.en)}</div>`;
+            } else {
+              zhBlock = `
+                <div class="detail-loading">
+                  ${info && info.en ? `<div class="detail-en" style="margin-bottom:4px;">${escapeHtml(info.en)}</div>` : ''}
+                  <span>暂未获取到在线中文释义（可能离线或网络受限）。</span>
+                  <button type="button" class="mini-action-btn" data-retry="${escapeHtml(e.lemma)}" style="margin-left:6px;">重试查询</button>
+                </div>
+                <div class="custom-zh-row">
+                  <input type="text" class="custom-zh-input" data-custom-input="${escapeHtml(e.lemma)}" placeholder="或手动输入中文释义并保存到本地..." />
+                  <button type="button" class="btn btn-surface" data-save-custom="${escapeHtml(e.lemma)}">保存</button>
+                </div>
+              `;
+            }
+
+            const phoneticHtml = info && info.phonetic
+              ? `<span class="detail-phonetic">${escapeHtml(info.phonetic)}</span>`
+              : '';
+            const sourceHtml = info && info.source
+              ? `<span class="source-tag">${escapeHtml(info.source)}</span>`
+              : '';
+
+            let examplesBlock = '';
+            if (e.examples.length > 0) {
+              const exItems = e.examples.map((ex, i) => {
+                const sKey = `${e.lemma}::${i}`;
+                const sZh = sentZhMap.get(sKey);
+                const sLoading = loadingSentKeys.has(sKey);
+                const sAction = sZh
+                  ? `<div class="detail-ex-zh">${escapeHtml(sZh)}</div>`
+                  : sLoading
+                    ? `<div class="detail-loading">正在翻译例句...</div>`
+                    : `<button type="button" class="mini-action-btn" data-trans-sent="${escapeHtml(sKey)}" data-sent-text="${escapeHtml(ex.sent)}">翻译这句例句</button>`;
+                return `
+                  <div class="detail-ex-item">
+                    <div>${i + 1}. ${highlightSentenceHtml(ex.sent, ex.surface)}</div>
+                    ${sAction}
+                  </div>
+                `;
+              }).join('');
+              examplesBlock = `<div class="detail-examples">${exItems}</div>`;
+            }
+
+            detailRowHtml = `
+              <tr class="detail-row" data-detail-for="${escapeHtml(e.lemma)}">
+                <td colspan="6">
+                  <div class="detail-box">
+                    <div class="detail-header">
+                      <div class="detail-word-group">
+                        <span class="detail-word">${escapeHtml(e.lemma)}</span>
+                        ${phoneticHtml}
+                        <button type="button" class="speak-btn" data-speak="${escapeHtml(e.lemma)}" title="朗读单词">🔊 朗读</button>
+                      </div>
+                      <div class="detail-links">
+                        ${sourceHtml}
+                        <a class="dict-link" href="https://dict.youdao.com/result?word=${encodedW}&lang=en" target="_blank" rel="noopener noreferrer">有道</a>
+                        <a class="dict-link" href="https://dictionary.cambridge.org/dictionary/english-chinese-simplified/${encodedW}" target="_blank" rel="noopener noreferrer">剑桥</a>
+                      </div>
+                    </div>
+                    ${zhBlock}
+                    ${examplesBlock}
+                  </div>
+                </td>
+              </tr>
+            `;
           }
 
           return `
-            <tr class="${isKnown ? 'known-row' : ''}">
-              <td><input type="checkbox" data-known="${escapeHtml(e.lemma)}" ${isKnown ? 'checked' : ''} style="accent-color:var(--primary);cursor:pointer;" /></td>
+            <tr class="word-row ${isKnown ? 'known-row' : ''} ${isExp ? 'expanded' : ''}" data-word="${escapeHtml(e.lemma)}" title="点击查看中文翻译与更多例句">
+              <td data-known-cell="1"><input type="checkbox" data-known="${escapeHtml(e.lemma)}" ${isKnown ? 'checked' : ''} style="accent-color:var(--primary);cursor:pointer;" /></td>
               <td style="color:var(--muted);font-family:ui-monospace,monospace;">${idx + 1}</td>
               <td>
-                <div class="word-main">${escapeHtml(e.lemma)}</div>
+                <div class="word-main"><span>${escapeHtml(e.lemma)}</span><span class="row-chevron">▾</span></div>
                 ${formsHtml}
               </td>
               <td>
@@ -1301,8 +1849,9 @@ By dawn, the languid laughter had faded, leaving only bleak reflections on the m
                 <span class="${badgeClass(e.level)}">${e.level}</span>
                 <div class="diff-num">${e.difficulty}</div>
               </td>
-              <td class="example-cell ${e.examples.length > 1 ? 'expandable' : ''}" data-expand="${escapeHtml(e.lemma)}">${exHtml}</td>
+              <td class="example-cell">${exPreview}</td>
             </tr>
+            ${detailRowHtml}
           `;
         }).join('');
       }
@@ -1432,11 +1981,65 @@ By dawn, the languid laughter had faded, leaving only bleak reflections on the m
       });
 
       resultsTbody.addEventListener('click', e => {
-        const cell = e.target.closest('td[data-expand]');
-        if (!cell) return;
-        const w = cell.dataset.expand;
-        if (expandedSet.has(w)) expandedSet.delete(w); else expandedSet.add(w);
-        renderResults();
+        // Ignore checkbox cell clicks
+        if (e.target.closest('td[data-known-cell]') || e.target.closest('input[data-known]')) return;
+
+        // Speak button
+        const speakBtn = e.target.closest('button[data-speak]');
+        if (speakBtn) {
+          e.stopPropagation();
+          speakWord(speakBtn.dataset.speak);
+          return;
+        }
+
+        // Retry translation button
+        const retryBtn = e.target.closest('button[data-retry]');
+        if (retryBtn) {
+          e.stopPropagation();
+          ensureWordTranslation(retryBtn.dataset.retry, true);
+          return;
+        }
+
+        // Save custom Chinese definition
+        const saveBtn = e.target.closest('button[data-save-custom]');
+        if (saveBtn) {
+          e.stopPropagation();
+          const w = saveBtn.dataset.saveCustom;
+          const input = resultsTbody.querySelector(`input[data-custom-input="${CSS.escape(w)}"]`);
+          const val = input ? input.value.trim() : '';
+          if (!val) return;
+          const prev = getZhInfo(w) || {};
+          zhCache[w] = { zh: val, phonetic: prev.phonetic || '', audio: prev.audio || '', en: prev.en || '', source: '自定义' };
+          failedWords.delete(w);
+          saveZhCache();
+          renderResults();
+          showToast(`已保存 ${w} 的中文释义`);
+          return;
+        }
+
+        // Translate context sentence on demand
+        const sentBtn = e.target.closest('button[data-trans-sent]');
+        if (sentBtn) {
+          e.stopPropagation();
+          translateContextSentence(sentBtn.dataset.transSent, sentBtn.dataset.sentText);
+          return;
+        }
+
+        // Ignore clicks inside the expanded detail row itself
+        if (e.target.closest('tr.detail-row')) return;
+
+        // Toggle row expansion & fetch Chinese translation
+        const row = e.target.closest('tr.word-row');
+        if (!row) return;
+        const w = row.dataset.word;
+        if (expandedSet.has(w)) {
+          expandedSet.delete(w);
+          renderResults();
+        } else {
+          expandedSet.add(w);
+          renderResults();
+          ensureWordTranslation(w);
+        }
       });
 
       exportMdBtn.addEventListener('click', () => {
@@ -1444,9 +2047,14 @@ By dawn, the languid laughter had faded, leaving only bleak reflections on the m
         const lines = [
           `# ${currentTitle} — 高频难词总结`,
           '',
-          '| # | 单词 | 频次 | 难度 | 原文例句 |',
-          '|---:|---|---:|:---:|---|',
-          ...list.slice(0, 120).map((e, i) => `| ${i + 1} | **${e.lemma}** | ${e.count} | ${e.level} | ${e.examples[0] ? e.examples[0].sent.replace(/\|/g, '\\|') : '—'} |`)
+          '| # | 单词 | 中文释义 | 频次 | 难度 | 原文例句 |',
+          '|---:|---|---|---:|:---:|---|',
+          ...list.slice(0, 120).map((e, i) => {
+            const info = getZhInfo(e.lemma);
+            const zh = info && info.zh ? info.zh.replace(/\|/g, '\\|') : '—';
+            const ex = e.examples[0] ? e.examples[0].sent.replace(/\|/g, '\\|') : '—';
+            return `| ${i + 1} | **${e.lemma}** | ${zh} | ${e.count} | ${e.level} | ${ex} |`;
+          })
         ];
         copyText(lines.join('\n'), `已复制 ${Math.min(list.length, 120)} 个词的 Markdown 表格`);
       });
@@ -1462,12 +2070,17 @@ By dawn, the languid laughter had faded, leaving only bleak reflections on the m
         const list = getFilteredSortedEntries().filter(e => !knownWords.has(e.lemma));
         const esc = v => `"${String(v).replace(/"/g, '""')}"`;
         const rows = [
-          ['word', 'count', 'level', 'difficulty', 'forms', 'example'].join(','),
-          ...list.map(e => [
-            esc(e.lemma), e.count, esc(e.level), e.difficulty,
-            esc(e.forms.map(([f, c]) => `${f}:${c}`).join('; ')),
-            esc(e.examples[0] ? e.examples[0].sent : '')
-          ].join(','))
+          ['word', 'chinese', 'count', 'level', 'difficulty', 'forms', 'example'].join(','),
+          ...list.map(e => {
+            const info = getZhInfo(e.lemma);
+            return [
+              esc(e.lemma),
+              esc(info && info.zh ? info.zh : ''),
+              e.count, esc(e.level), e.difficulty,
+              esc(e.forms.map(([f, c]) => `${f}:${c}`).join('; ')),
+              esc(e.examples[0] ? e.examples[0].sent : '')
+            ].join(',');
+          })
         ];
         downloadFile('\uFEFF' + rows.join('\n'), `${currentTitle}-vocab.csv`, 'text/csv;charset=utf-8');
         showToast('已导出 CSV 文件');
@@ -1476,10 +2089,12 @@ By dawn, the languid laughter had faded, leaving only bleak reflections on the m
       exportAnkiBtn.addEventListener('click', () => {
         const list = getFilteredSortedEntries().filter(e => !knownWords.has(e.lemma));
         const lines = list.map(e => {
+          const info = getZhInfo(e.lemma);
+          const zhLine = info && info.zh ? `<b>${escapeHtml(info.zh)}</b><br>` : '';
           const ex = e.examples[0]
             ? escapeHtml(e.examples[0].sent).replace(new RegExp(`\\b(${e.examples[0].surface.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})\\b`, 'i'), '<b>$1</b>')
             : '';
-          return `${e.lemma} [${e.level}]\t出现 ${e.count} 次<br>${ex}`;
+          return `${e.lemma} [${e.level}]\t${zhLine}出现 ${e.count} 次<br>${ex}`;
         });
         downloadFile(lines.join('\n'), `${currentTitle}-anki.tsv`, 'text/tab-separated-values;charset=utf-8');
         showToast('已导出 Anki 卡片包 (.tsv)');
